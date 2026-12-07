@@ -41,13 +41,10 @@ function resolveWorkspacesDefinition(
 }
 
 function readPackageJson(
-  isRoot: boolean,
   workingDir: string,
   relativePath: string,
 ): Promise<ModularPackageJson> {
-  const jsonPath = isRoot
-    ? relativePath
-    : `${workingDir}${path.sep}${relativePath}`;
+  const jsonPath = path.resolve(workingDir, relativePath);
 
   return readJson(jsonPath) as Promise<ModularPackageJson>;
 }
@@ -60,11 +57,13 @@ export async function resolveWorkspace(
 ): Promise<
   [Map<string, ModularWorkspacePackage>, ModularWorkspacePackage | null]
 > {
-  const workingDirToUse = workingDir ?? process.cwd();
-  const isRoot = workingDirToUse === root;
   const pkgPath = packageJsonPath(root);
+  const workingDirToUse = workingDir ?? path.dirname(path.resolve(pkgPath));
+  const isRoot = parent === null;
 
-  const json = await readPackageJson(isRoot, workingDirToUse, pkgPath);
+  const jsonBaseDir =
+    workingDir === root ? process.cwd() : workingDir ?? process.cwd();
+  const json = await readPackageJson(jsonBaseDir, pkgPath);
   const type = json.modular?.type;
   const isModularRoot = type === 'root';
 

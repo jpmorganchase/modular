@@ -20,6 +20,41 @@ const fixturesPath = path.join(
 
 describe('@modular-scripts/workspace-resolver', () => {
   describe('resolveWorkspace', () => {
+    it('preserves an explicit relative root and working directory', async () => {
+      const projectRoot = path.relative(
+        process.cwd(),
+        path.join(fixturesPath, 'clean-workspace-1'),
+      );
+      const [allPackages] = await resolveWorkspace(projectRoot, projectRoot);
+      expect([...allPackages.keys()].sort()).toEqual([
+        'app-one',
+        'clean-workspace-1',
+        'package-one',
+        'package-two',
+      ]);
+    });
+
+    it.each(['absolute', 'relative', 'trailing separator'])(
+      'resolves a %s root without an explicit working directory',
+      async (form) => {
+        const projectRoot = path.join(fixturesPath, 'clean-workspace-1');
+        const root =
+          form === 'relative'
+            ? path.relative(process.cwd(), projectRoot)
+            : form === 'trailing separator'
+            ? projectRoot + path.sep
+            : projectRoot;
+        const [allPackages, workspace] = await resolveWorkspace(root);
+        expect(workspace?.name).toBe('clean-workspace-1');
+        expect([...allPackages.keys()].sort()).toEqual([
+          'app-one',
+          'clean-workspace-1',
+          'package-one',
+          'package-two',
+        ]);
+      },
+    );
+
     it('resolves a clean workspace, detecting modular packages as appropriate', async () => {
       const projectRoot = path.join(fixturesPath, 'clean-workspace-1');
       const [allPackages] = await resolveWorkspace(projectRoot, projectRoot);
